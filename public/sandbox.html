@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:transparent;overflow:hidden;height:100%}canvas{width:100%;height:100%;display:block}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="text/plain" id="w">
+var mod = null, states = null, ctx = null, W = 0, H = 0;
+function compile(code) {
+  var m = new Function(code + '\n;return { init: typeof init === "function" ? init : null, step: typeof step === "function" ? step : null, draw: typeof draw === "function" ? draw : null };')();
+  if (!m.init || !m.step) throw new Error('The code must define init and step.');
+  return m;
+}
+function paint(p) {
+  if (!ctx || !states || !mod || !mod.draw) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
+  var i = Math.min(states.length - 1, Math.round(p * (states.length - 1)));
+  try { mod.draw(ctx, states[i], W, H); } catch (e) {}
+}
+self.onmessage = function (e) {
+  var d = e.data;
+  try {
+    if (d.type === 'init') {
+      ctx = d.canvas.getContext('2d'); W = d.w; H = d.h;
+      var C = d.C; mod = compile(C.code);
+      var s = mod.init({});
+      var dt = C.dt || C.duration / 400;
+      var times = [0], series = {};
+      states = [JSON.parse(JSON.stringify(s))];
+      C.outputs.forEach(function (k) { series[k] = [Number(s[k])]; });
+      var t = 0, n = 0;
+      while (t < C.duration - 1e-12 && n < 20000) {
+        s = mod.step(s, {}, dt); t += dt; n++;
+        times.push(t); states.push(JSON.parse(JSON.stringify(s)));
+        C.outputs.forEach(function (k) { series[k].push(Number(s[k])); });
+      }
+      self.postMessage({ type: 'result', times: times, series: series });
+      paint(0);
+      self.postMessage({ type: 'drawn' });
+    } else if (d.type === 'size') {
+      if (ctx) { ctx.canvas.width = d.pw; ctx.canvas.height = d.ph; W = d.w; H = d.h; }
+      paint(d.p); self.postMessage({ type: 'drawn' });
+    } else if (d.type === 'draw') {
+      paint(d.p); self.postMessage({ type: 'drawn' });
+    }
+  } catch (err) { self.postMessage({ type: 'error', message: String((err && err.message) || err) }); }
+};
+</script>
+<script>
+var cv = document.getElementById("c");
+var w = null, started = false, dead = false, pending = null, last = 0;
+function fail(message) { dead = true; clearTimeout(pending); try { if (w) w.terminate(); } catch (e) {} parent.postMessage({ type: "error", message: message }, "*"); }
+function arm(ms) { clearTimeout(pending); pending = setTimeout(function () { fail("Its code ran too long without finishing a step, so Moshimo stopped it. Look for a loop that never ends."); }, ms); }
+function start(C) {
+  if (started) return;
+  started = true;
+  if (!cv.transferControlToOffscreen) { fail("This browser cannot run custom simulations safely."); return; }
+  w = new Worker(URL.createObjectURL(new Blob([document.getElementById("w").textContent], { type: "text/javascript" })));
+  w.onmessage = function (e) {
+    var d = e.data;
+    if (d.type === "drawn") { clearTimeout(pending); return; }
+    if (d.type === "error") { fail(d.message); return; }
+    if (d.type === "result") { arm(1500); parent.postMessage({ type: "result", times: d.times, series: d.series }, "*"); }
+  };
+  var r = cv.getBoundingClientRect();
+  var off = cv.transferControlToOffscreen();
+  off.width = Math.max(1, Math.round(r.width * devicePixelRatio));
+  off.height = Math.max(1, Math.round(r.height * devicePixelRatio));
+  arm(3000);
+  w.postMessage({ type: "init", C: C, canvas: off, w: r.width, h: r.height }, [off]);
+}
+addEventListener("resize", function () {
+  if (dead || !w) return;
+  var b = cv.getBoundingClientRect();
+  arm(1500);
+  w.postMessage({ type: "size", w: b.width, h: b.height, pw: Math.max(1, Math.round(b.width * devicePixelRatio)), ph: Math.max(1, Math.round(b.height * devicePixelRatio)), p: last });
+});
+addEventListener("message", function (e) {
+  if (e.source !== parent || !e.data) return;
+  if (e.data.type === "init" && e.data.C && typeof e.data.C.code === "string") { start(e.data.C); return; }
+  if (e.data.type !== "draw" || dead || !w) return;
+  last = e.data.progress;
+  arm(1500);
+  w.postMessage({ type: "draw", p: last });
+});
+parent.postMessage({ type: "ready" }, "*");
+</script>
+</body>
+</html>

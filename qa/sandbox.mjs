@@ -1,0 +1,23 @@
+import { chromium } from "@playwright/test";
+import { readFileSync } from "node:fs";
+const base = process.env.BASE ?? "http://localhost:3311";
+const src = readFileSync(new URL("../src/worlds/sandbox-sample.ts", import.meta.url), "utf8");
+const program = eval(src.slice(src.indexOf("`"), src.lastIndexOf("`") + 1));
+const res = await fetch(`${base}/api/worlds`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: "A double pendulum", program, mode: "experiment" }) });
+const { id, error, issues } = await res.json();
+if (!id) { console.log("save failed", error, JSON.stringify(issues)); process.exit(1); }
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+const errs = []; p.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 200))); p.on("pageerror", (e) => errs.push(e.message));
+await p.goto(`${base}/w/${id}`);
+await p.locator('[data-testid="readout-Total energy"]').waitFor();
+await p.waitForFunction(() => document.querySelector('[data-testid="readout-Total energy"]')?.textContent !== "—", null, { timeout: 20000 });
+await p.waitForTimeout(3000);
+const e1 = await p.locator('[data-testid="readout-Total energy"]').textContent();
+await p.keyboard.press("End"); await p.waitForTimeout(500);
+const e2 = await p.locator('[data-testid="readout-Total energy"]').textContent();
+const pix = await p.evaluate(() => { const f = document.querySelector("iframe.m-sandbox-frame"); return f ? f.getBoundingClientRect().height : 0; });
+console.log(`energy now ${e1}, at end ${e2}, frame height ${pix}`);
+await p.screenshot({ path: "qa/shots/sandbox.png" });
+console.log(Math.abs(parseFloat(e1) - parseFloat(e2)) < 0.5 ? "PASS energy roughly conserved" : "CHECK energy drift");
+console.log("errors", errs);
+await b.close();

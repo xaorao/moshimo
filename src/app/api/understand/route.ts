@@ -1,6 +1,6 @@
 import { rateLimit } from "@/server/limits";
 import { z } from "zod";
-import { hasModelKey, withAi } from "@/server/models";
+import { hasModelKey, withAi, NO_KEY } from "@/server/models";
 import { generateJson } from "@/server/json";
 
 export const maxDuration = 60;
@@ -32,7 +32,7 @@ async function handle(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { prompt?: string };
   const prompt = (body.prompt ?? "").trim();
   if (!prompt) return Response.json({ error: "Tell Moshimo what you would like to try." }, { status: 400 });
-  if (!hasModelKey(req)) return Response.json({ error: "The world builder is not configured on this server." }, { status: 503 });
+  if (!hasModelKey(req)) return Response.json({ error: NO_KEY }, { status: 503 });
   try {
     const output = await generateJson({
       kind: "fast",

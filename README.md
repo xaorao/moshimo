@@ -6,6 +6,8 @@
 
 Moshimo turns a question into a small working world you can touch, change, break and rewind.
 
+**[Try the live demo →](https://moshimo-rouge.vercel.app)**
+
 <img src="docs/images/home.png" alt="Moshimo home: ask a question or step into a world" width="100%" />
 
 </div>
@@ -142,7 +144,11 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Open http://localhost:3000. Add `ANTHROPIC_API_KEY` to build new worlds with the server's key, or paste your own key (Anthropic, OpenAI or NEAR AI Cloud) in **Settings**: it stays in your browser and is sent only with AI requests. The seven built-in worlds work with no key at all.
+Open http://localhost:3000.
+
+The [public demo](https://moshimo-rouge.vercel.app) runs the built-in worlds for everyone and builds new worlds with a key you paste in Settings; it does not keep saved worlds or accounts (`MOSHIMO_READ_ONLY=1`). Run your own copy for everything.
+
+Add `ANTHROPIC_API_KEY` to build new worlds with the server's key, or paste your own key (Anthropic, OpenAI or NEAR AI Cloud) in **Settings**: it stays in your browser and is sent only with AI requests. The seven built-in worlds work with no key at all.
 
 ### Configuration
 
@@ -154,6 +160,7 @@ Open http://localhost:3000. Add `ANTHROPIC_API_KEY` to build new worlds with the
 | `SESSION_SECRET`, `MOSHIMO_ORIGIN` | Signed sessions and the origin passkeys are bound to (required in production) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Shared storage and spend ledger (schema in `supabase/schema.sql`); local files under `.data/` otherwise |
 | `MONID_API_KEY`, `MONID_MAX_TOTAL_USD` | Real-world data for starting values, with a hard data-spend cap |
+| `MOSHIMO_READ_ONLY` | `1` turns off saving, accounts and classes (public demo mode) |
 
 ### Tests
 
@@ -167,6 +174,10 @@ node qa/sweep.mjs /         # screenshots on desktop and phone, light and dark
 ```
 
 <br />
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
 
 ## Stack
 

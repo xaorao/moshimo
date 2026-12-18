@@ -5,7 +5,7 @@ import { ndjsonResponse } from "@/server/stream";
 import { checkLinks, repairLoop, streamProgram } from "@/server/build";
 import { verifySources } from "@/server/sources";
 import { WHATIF_INSTRUCTIONS } from "@/server/prompt";
-import { hasModelKey, withAi } from "@/server/models";
+import { hasModelKey, withAi, NO_KEY } from "@/server/models";
 
 export const maxDuration = 300;
 
@@ -24,7 +24,7 @@ async function handle(req: Request) {
   if (limited) return limited;
   if (typeof body.at === "string" && body.at.length > 200) return Response.json({ error: "That moment description is too long." }, { status: 400 });
   if (request.length > 1000) return Response.json({ error: "Keep the what-if under 1,000 characters." }, { status: 400 });
-  if (!hasModelKey(req)) return Response.json({ error: "The world builder is not configured on this server." }, { status: 503 });
+  if (!hasModelKey(req)) return Response.json({ error: NO_KEY }, { status: 503 });
   return ndjsonResponse(async (send, signal) => {
     const state = body.state && Object.keys(body.state).length ? `\nCurrent settings: ${JSON.stringify(body.state)}` : "";
     const at = body.at ? `\nThey are looking at: ${body.at}` : "";

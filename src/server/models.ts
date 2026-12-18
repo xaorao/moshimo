@@ -110,6 +110,9 @@ export function modelInfo(): { provider: string; world: string; byok: boolean } 
   return { provider: cfg?.provider ?? "none", world: cfg?.models.world ?? "", byok: cfg?.byok ?? false };
 }
 
+export const NO_KEY = "This server has no AI key. Add your own key in Settings to build and change worlds; the built-in worlds work without one.";
+
+
 export function hasModelKey(req?: Request): boolean {
   if (req && configFromRequest(req)) return true;
   return !!serverConfig();

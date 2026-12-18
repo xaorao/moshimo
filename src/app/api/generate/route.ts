@@ -3,7 +3,7 @@ import { ndjsonResponse } from "@/server/stream";
 import { checkLinks, repairLoop, streamProgram } from "@/server/build";
 import { verifySources } from "@/server/sources";
 import { validateProgram } from "@/world/validate";
-import { hasModelKey, withAi } from "@/server/models";
+import { hasModelKey, withAi, NO_KEY } from "@/server/models";
 import { groundingFor } from "@/server/ground";
 import { classify, type Fit, DECLINED } from "@/server/fit";
 import { docs, newId } from "@/server/docs";
@@ -31,7 +31,7 @@ async function handle(req: Request) {
   if ((body.answers?.length ?? 0) > 8 || (body.answers ?? []).some((a) => String(a.label).length + String(a.value).length > 600)) return Response.json({ error: "Too many or too long answers." }, { status: 400 });
   const limited = rateLimit(req, "ai", 20, 60_000);
   if (limited) return limited;
-  if (!hasModelKey(req)) return Response.json({ error: "The world builder is not configured on this server." }, { status: 503 });
+  if (!hasModelKey(req)) return Response.json({ error: NO_KEY }, { status: 503 });
   const started = Date.now();
   let firstToken: number | null = null;
   let repairs = 0;

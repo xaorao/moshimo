@@ -2,7 +2,7 @@ import { budgetResponse } from "@/server/stream";
 import { rateLimit } from "@/server/limits";
 import { z } from "zod";
 import { generateJson } from "@/server/json";
-import { hasModelKey, withAi } from "@/server/models";
+import { hasModelKey, withAi, NO_KEY } from "@/server/models";
 import { parseProgram } from "@/world/validate";
 
 export const maxDuration = 60;
@@ -33,7 +33,7 @@ async function handle(req: Request) {
   const program = String(body.program ?? "");
   if (!program.trim()) return Response.json({ error: "Missing the world." }, { status: 400 });
   if (program.length > 200_000) return Response.json({ error: "This world is too large." }, { status: 413 });
-  if (!hasModelKey(req)) return Response.json({ error: "Roles are not configured on this server." }, { status: 503 });
+  if (!hasModelKey(req)) return Response.json({ error: NO_KEY }, { status: 503 });
   const parsed = parseProgram(program);
   const vars = Object.keys(parsed.stateDeclarations ?? {});
   const refs = [...program.matchAll(/"([a-z][a-z0-9_]*\.[^"]+)"/g)].map((m) => m[1]);

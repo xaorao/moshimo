@@ -1,7 +1,7 @@
 import { budgetResponse } from "@/server/stream";
 import { rateLimit } from "@/server/limits";
 import { generateText } from "ai";
-import { model, hasModelKey, withAi } from "@/server/models";
+import { model, hasModelKey, withAi, NO_KEY } from "@/server/models";
 
 export const maxDuration = 60;
 
@@ -17,7 +17,7 @@ async function handle(req: Request) {
   if (!b.program || !b.role?.name || !q) return Response.json({ error: "Missing the world, the role or the question." }, { status: 400 });
   if (String(b.program).length > 200_000 || [b.role.name, b.role.goal, b.role.voice].some((x) => String(x ?? "").length > 500) || String(b.snapshot ?? "").length > 20_000) return Response.json({ error: "That is too large." }, { status: 413 });
   if (q.length > 1000) return Response.json({ error: "Keep the question under 1,000 characters." }, { status: 400 });
-  if (!hasModelKey(req)) return Response.json({ error: "Not configured on this server." }, { status: 503 });
+  if (!hasModelKey(req)) return Response.json({ error: NO_KEY }, { status: 503 });
   try {
     const { text } = await generateText({
       model: model("talk"),

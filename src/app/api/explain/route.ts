@@ -1,7 +1,7 @@
 import { budgetResponse } from "@/server/stream";
 import { rateLimit } from "@/server/limits";
 import { generateText } from "ai";
-import { model, hasModelKey, withAi } from "@/server/models";
+import { model, hasModelKey, withAi, NO_KEY } from "@/server/models";
 
 export const maxDuration = 60;
 
@@ -16,7 +16,7 @@ async function handle(req: Request) {
   const question = (body.question ?? "").trim();
   if (!body.program || !question) return Response.json({ error: "Missing the world or the question." }, { status: 400 });
   if (question.length > 1000 || body.program.length > 200_000 || String(body.snapshot ?? "").length > 20_000) return Response.json({ error: "That is too long to explain." }, { status: 413 });
-  if (!hasModelKey(req)) return Response.json({ error: "The explainer is not configured on this server." }, { status: 503 });
+  if (!hasModelKey(req)) return Response.json({ error: NO_KEY }, { status: 503 });
   try {
     const { text } = await generateText({
       model: model("talk"),

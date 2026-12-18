@@ -1,7 +1,7 @@
 import { budgetResponse } from "@/server/stream";
 import { rateLimit } from "@/server/limits";
 import { z } from "zod";
-import { hasModelKey, withAi } from "@/server/models";
+import { hasModelKey, withAi, NO_KEY } from "@/server/models";
 import { generateJson } from "@/server/json";
 
 export const maxDuration = 60;
@@ -23,7 +23,7 @@ async function handle(req: Request) {
   const turns = (body.turns ?? []).slice(-40);
   if (!c || !turns.length || turns[turns.length - 1].who !== "you") return Response.json({ error: "Missing the conversation." }, { status: 400 });
   if (turns.some((t) => typeof t.text !== "string" || t.text.length > 4000)) return Response.json({ error: "An answer is too long." }, { status: 400 });
-  if (!hasModelKey(req)) return Response.json({ error: "The rehearsal room is not configured on this server." }, { status: 503 });
+  if (!hasModelKey(req)) return Response.json({ error: NO_KEY }, { status: 503 });
   if ([c.persona, c.role, c.goal].some((x) => String(x ?? "").length > 2000) || (c.criteria ?? []).length > 8) return Response.json({ error: "This rehearsal is too large." }, { status: 413 });
   const criteria = (c.criteria ?? []).map((x) => ({ name: String(x.props?.name ?? ""), good: String(x.props?.good ?? "") })).filter((x) => x.name);
   try {

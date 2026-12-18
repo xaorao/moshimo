@@ -1485,3 +1485,32 @@
     display: none;
   }
 }
+
+.m-open-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 28px;
+}
+
+.m-open-grid > div {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  justify-items: start;
+}
+
+.m-open-h {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.m-open-grid p {
+  margin: 0;
+  max-width: 52ch;
+}
+
+.m-footer-link {
+  margin-left: auto;
+  color: inherit;
+}

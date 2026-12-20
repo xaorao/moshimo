@@ -33,6 +33,11 @@ function momentOf(v: unknown): Moment {
   return "now";
 }
 
+function settledEngines(engines: Record<string, { status: string }>): boolean {
+  const all = Object.values(engines);
+  return all.length > 0 && all.every((e) => e.status !== "running");
+}
+
 export function ReadoutView({ props }: { props: Props }) {
   const ref = String(props.ref ?? "");
   const at = momentOf(props.at);
@@ -52,7 +57,7 @@ export function ReadoutView({ props }: { props: Props }) {
         {f.unit ? <span className="m-unit">{f.unit}</span> : null}
       </span>
       {atLabel ? <span className="m-readout-at muted">{atLabel}</span> : null}
-      {r.missing ? <span className="m-warn">{r.missing}</span> : null}
+      {r.missing && settledEngines(engines) ? <span className="m-warn">{r.missing}</span> : null}
     </div>
   );
 }

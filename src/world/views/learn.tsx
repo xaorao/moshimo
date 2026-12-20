@@ -1,5 +1,6 @@
 "use client";
 
+import { announceBrowserChange, useBrowserValue } from "@/lib/browser";
 import { useT } from "@/lib/i18n";
 
 import { useEffect, useRef, useState } from "react";
@@ -42,11 +43,11 @@ export function ChallengeView({ props }: { props: Props }) {
   const store = useWorldStore();
   const prediction = useWorld((s) => s.predictions[key]);
   const engines = useWorld((s) => s.engines);
-  const completed = useWorld((s) => s.completed);
   const progress = useWorld((s) => s.progress);
   const [draft, setDraft] = useState("");
+  const streak = useBrowserValue(STREAK_KEY, () => Number(localStorage.getItem(STREAK_KEY) ?? "0") || 0, 0);
   const actual = resolveRef(engines, ref, 1, at).value;
-  const revealed = !!prediction && (completed || progress >= 1) && actual !== null;
+  const revealed = !!prediction && actual !== null && (prediction.actual !== undefined || progress >= 1);
   const meta = useWorldMeta();
   const sent = useRef<string | null>(null);
   useEffect(() => {
@@ -56,7 +57,12 @@ export function ChallengeView({ props }: { props: Props }) {
     sent.current = stamp;
     const err = Math.abs(prediction.guess - actual) / Math.max(Math.abs(actual), 1e-9);
     const correct = err <= tolerance;
+    try {
+      const prev = Number(localStorage.getItem(STREAK_KEY) ?? "0") || 0;
+      localStorage.setItem(STREAK_KEY, String(correct ? prev + 1 : 0));
+    } catch {}
     store.getState().settle(key, actual, correct);
+    announceBrowserChange();
     if (meta.worldId && meta.program) {
       const state = meta.stateNow?.() ?? {};
       const branched = Object.values(store.getState().overrides).some((o) => Object.keys(o).length > 0);
@@ -70,9 +76,17 @@ export function ChallengeView({ props }: { props: Props }) {
   const fa = formatValue(actual, { unit });
   const fg = prediction ? formatValue(prediction.guess, { unit }) : null;
   const errPct = prediction && actual !== null ? (Math.abs(prediction.guess - actual) / Math.max(Math.abs(actual), 1e-9)) * 100 : null;
+  const step = !prediction ? 0 : !revealed ? 1 : 2;
   return (
     <section className={`m-challenge${revealed ? (prediction?.correct ? " right" : " wrong") : ""}`}>
-      <span className="label">{t("world.predict")}</span>
+      <div className="m-challenge-top">
+        <span className="label">{t("world.predict")}</span>
+        <ol className="m-pstep" aria-label="Prediction steps">
+          {(["pstep.guess", "pstep.watch", "pstep.learn"] as const).map((k, i) => (
+            <li key={k} className={i < step ? "done" : i === step ? "now" : undefined} aria-current={i === step ? "step" : undefined}>{t(k)}</li>
+          ))}
+        </ol>
+      </div>
       <p className="m-challenge-q">{question}</p>
       {!prediction ? (
         <form
@@ -100,6 +114,8 @@ export function ChallengeView({ props }: { props: Props }) {
             <strong>{prediction.correct ? "Close." : "Not quite."}</strong> You said {fg?.text} {fg?.unit}; the world gave {fa.text} {fa.unit}
             {errPct !== null ? ` (${errPct < 1 ? "<1" : Math.round(errPct)}% off, within ${Math.round(tolerance * 100)}% counts).` : "."}
           </p>
+          {actual !== null ? <GuessMeter guess={prediction.guess} actual={actual} tolerance={tolerance} /> : null}
+          {prediction.correct && streak > 1 ? <p className="m-streak">{streak} {t("pstep.streak")}</p> : null}
           <button
             className="btn small ghost"
             type="button"
@@ -115,6 +131,25 @@ export function ChallengeView({ props }: { props: Props }) {
         </div>
       )}
     </section>
+  );
+}
+
+const STREAK_KEY = "moshimo.predict.streak";
+
+function GuessMeter({ guess, actual, tolerance }: { guess: number; actual: number; tolerance: number }) {
+  const band = Math.abs(actual) * tolerance;
+  const lo = Math.min(guess, actual - band);
+  const hi = Math.max(guess, actual + band);
+  const pad = (hi - lo || Math.abs(actual) || 1) * 0.15;
+  const a = lo - pad;
+  const b = hi + pad;
+  const x = (v: number) => `${((v - a) / (b - a)) * 100}%`;
+  return (
+    <div className="m-gmeter" aria-hidden="true">
+      <span className="m-gmeter-band" style={{ left: x(actual - band), width: `calc(${x(actual + band)} - ${x(actual - band)})` }} />
+      <span className="m-gmeter-mark actual" style={{ left: x(actual) }}><i>world</i></span>
+      <span className="m-gmeter-mark guess" style={{ left: x(guess) }}><i>you</i></span>
+    </div>
   );
 }
 

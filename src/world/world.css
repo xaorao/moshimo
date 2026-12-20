@@ -1670,3 +1670,108 @@ ul.m-inputs li {
 .m-lab .m-note-sm {
   pointer-events: none;
 }
+
+.m-challenge-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.m-pstep {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.m-pstep li {
+  padding: 2px 8px;
+  border: 1px solid var(--sand);
+  color: var(--graphite-ink);
+}
+
+.m-pstep li.done {
+  color: var(--sumi);
+  border-color: var(--sumi);
+}
+
+.m-pstep li.now {
+  background: var(--sumi);
+  border-color: var(--sumi);
+  color: var(--paper);
+}
+
+.m-gmeter {
+  position: relative;
+  height: 34px;
+  margin: 18px 4px 26px;
+  border-bottom: 1px solid var(--sumi);
+}
+
+.m-gmeter-band {
+  position: absolute;
+  bottom: 0;
+  height: 10px;
+  background: color-mix(in srgb, var(--matcha) 35%, transparent);
+}
+
+.m-gmeter-mark {
+  position: absolute;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  animation: m-gmeter-in 500ms var(--ease) both;
+}
+
+.m-gmeter-mark i {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-style: normal;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.m-gmeter-mark.actual {
+  background: var(--vermilion);
+}
+
+.m-gmeter-mark.guess {
+  background: var(--sumi);
+  animation-delay: 150ms;
+}
+
+.m-gmeter-mark.guess i {
+  bottom: auto;
+  top: 14px;
+}
+
+@keyframes m-gmeter-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+.m-streak {
+  display: inline-block;
+  margin: 4px 0 0;
+  padding: 3px 10px;
+  border: 1px solid var(--matcha-ink);
+  color: var(--matcha-ink);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-gmeter-mark {
+    animation: none;
+  }
+}

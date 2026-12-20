@@ -198,12 +198,20 @@ export function LabView({ props }: { props: Props }) {
             ))
           : null}
         {showRuler ? <text x={px(ticks[ticks.length - 1] ?? maxX) + textWidth(trim(ticks[ticks.length - 1] ?? maxX, 1), tickPx, "mono") / 2 + 4 * zoom} y={groundY + tickY} className="m-axis-note">m</text> : null}
-        {kept.map((tr, k) => (
-          <g key={`${tr.key}-${k}`} className="m-trail-old" style={{ opacity: Math.max(0.15, 0.5 - k * 0.08) }}>
-            <path d={pathOf(tr.xs, tr.ys, tr.xs.length - 1)} />
-            <text x={px(tr.xs[tr.xs.length - 1])} y={groundY - 6} textAnchor="middle" className="m-note-sm">{tr.label}</text>
-          </g>
-        ))}
+        {(() => {
+          const shown: number[] = target !== null ? [px(launchX + target)] : [];
+          return kept.map((tr, k) => {
+            const lx = px(tr.xs[tr.xs.length - 1]);
+            const free = shown.every((x) => Math.abs(x - lx) > 70 * zoom);
+            if (free) shown.push(lx);
+            return (
+              <g key={`${tr.key}-${k}`} className="m-trail-old" style={{ opacity: Math.max(0.15, 0.5 - k * 0.08) }}>
+                <path d={pathOf(tr.xs, tr.ys, tr.xs.length - 1)} />
+                {free ? <text x={lx} y={groundY - 6} textAnchor="middle" className="m-note-sm">{tr.label}</text> : null}
+              </g>
+            );
+          });
+        })()}
         {bodies.map((b) => {
           const xs = result.series[`${b}.x`];
           const ys = result.series[`${b}.y`];
@@ -306,12 +314,22 @@ export function LabView({ props }: { props: Props }) {
                 <marker id="m-vhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" className="m-vhead" /></marker>
                 <marker id="m-ahead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" className="m-ahead" /></marker>
               </defs>
-              <line x1={bx} y1={by} x2={bx + vx * scale} y2={by - vy * scale} className="m-vec total" markerEnd="url(#m-vhead)" />
-              <line x1={bx} y1={by} x2={bx + vx * scale} y2={by} className="m-vec comp" markerEnd="url(#m-vhead)" />
-              <line x1={bx} y1={by} x2={bx} y2={by - vy * scale} className="m-vec comp" markerEnd="url(#m-vhead)" />
-              {Math.hypot(vx, vy) > 0.01 ? <line x1={bx} y1={by} x2={bx + ax * scale} y2={by - ay * scale} className="m-vec accel" markerEnd="url(#m-ahead)" /> : null}
-              <text x={bx + vx * scale + 6} y={by - vy * scale - 6} className="m-note-sm">v {trim(Math.hypot(vx, vy), 1)} m/s</text>
-              <text x={bx + ax * scale + 6} y={by - ay * scale + 14} className="m-note-sm">a {trim(Math.hypot(ax, ay), 2)} m/s²</text>
+              {Math.hypot(vx, vy) * scale >= 14 ? <line x1={bx} y1={by} x2={bx + vx * scale} y2={by - vy * scale} className="m-vec total" markerEnd="url(#m-vhead)" /> : null}
+              {Math.abs(vx) * scale >= 14 ? <line x1={bx} y1={by} x2={bx + vx * scale} y2={by} className="m-vec comp" markerEnd="url(#m-vhead)" /> : null}
+              {Math.abs(vy) * scale >= 14 ? <line x1={bx} y1={by} x2={bx} y2={by - vy * scale} className="m-vec comp" markerEnd="url(#m-vhead)" /> : null}
+              {Math.hypot(vx, vy) > 0.01 && Math.hypot(ax, ay) > 1e-6 ? (() => {
+                const am = Math.hypot(ax, ay);
+                const len = Math.min(60, Math.max(32, am * scale));
+                const ux = ax / am;
+                const uy = ay / am;
+                return (
+                  <>
+                    <line x1={bx} y1={by} x2={bx + ux * len} y2={by - uy * len} className="m-vec accel" markerEnd="url(#m-ahead)" />
+                    <text x={bx + ux * len + 8} y={by - uy * len + 4} className="m-note-sm">a {trim(am, 2)} m/s²</text>
+                  </>
+                );
+              })() : null}
+              {Math.hypot(vx, vy) * scale >= 14 ? <text x={bx + vx * scale + 6} y={by - vy * scale - 6} className="m-note-sm">v {trim(Math.hypot(vx, vy), 1)} m/s</text> : null}
             </g>
           );
         })() : null}

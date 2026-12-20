@@ -82,6 +82,10 @@ rec("the note shows as a marker on the timeline", dots >= 1, `${dots}`);
 await teacher.page.locator(".m-note-moment:visible").first().click();
 const t = await teacher.page.locator(".m-time:visible").textContent();
 rec("clicking the note jumps to its moment", !/^2\.36 s/.test(t ?? "") && !/^0 s/.test(t ?? ""), t);
+await teacher.page.locator(".m-timeline:visible button[aria-label='Back to the start']").click();
+await teacher.page.locator(".m-scrub-note:visible").first().click();
+const t2 = await teacher.page.locator(".m-time:visible").textContent();
+rec("clicking the marker on the timeline jumps to the note", (t2 ?? "").trim().startsWith((t ?? "").trim().split(" ")[0]), `${t2} vs ${t}`);
 
 await teacher.page.getByRole("button", { name: "Collect" }).click();
 teacher.page.once("dialog", (d) => d.accept("Mechanics"));

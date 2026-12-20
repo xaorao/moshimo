@@ -376,11 +376,15 @@ export function RoomView({ props }: { props: Props }) {
   if (!conv) {
     return <div className="m-stage m-room"><p className="m-note-block">Preparing the room…</p></div>;
   }
-  const left = start ? Math.max(0, minutes * 60 - Math.floor((now - start) / 1000)) : minutes * 60;
+  const left = start ? Math.min(minutes * 60, Math.max(0, minutes * 60 - Math.floor((now - start) / 1000))) : minutes * 60;
   const send = async () => {
     const text = draft.trim();
     if (!text || busy) return;
-    if (!start) setStart(Date.now());
+    if (!start) {
+      const t0 = Date.now();
+      setStart(t0);
+      setNow(t0);
+    }
     const next: Turn[] = [...turns, { who: "you", text }];
     setTurns(next);
     setDraft("");

@@ -6,7 +6,7 @@
 
 Moshimo turns a question into a small working world you can touch, change, break and rewind.
 
-**[Try the live demo →](https://moshimo-rouge.vercel.app)**
+**[Try the live demo →](https://moshimo-rouge.vercel.app)** · **[Watch the launch film (1:48) →](https://youtu.be/UkQkvSrEYZc)**
 
 <img src="docs/images/home.png" alt="Moshimo home: ask a question or step into a world" width="100%" />
 
@@ -17,6 +17,18 @@ Moshimo turns a question into a small working world you can touch, change, break
 Ask how projectile motion works, whether ₹5 lakh can keep a café alive, what free public transport does to a city, or rehearse tomorrow's interview. Moshimo builds a live simulation for it: **engines that compute**, a **stage** that shows it, **controls** you can move, **outcomes** that measure it, and a **Reality Check** that lays out every equation, assumption and source.
 
 Every world is an [OpenUI](https://www.openui.com) Lang program written by the model over Moshimo's own component library, streamed into the page as it is written, and edited later by patches.
+
+<br />
+
+## Not a chat
+
+| | A chat answer | Moshimo |
+|---|---|---|
+| What you get | Paragraphs to read | A working world to touch |
+| "What if the rent doubled?" | Another paragraph | The rules are rewritten, the run replays, and a line says exactly what changed |
+| Where the numbers come from | The model's text | Engines that compute every number in your browser |
+| How you check it | You trust it | Reality Check shows each equation, input and source; the OpenUI button shows the code |
+| Learning | Read the answer | Predict first, watch, then see how close you were |
 
 <br />
 
@@ -60,7 +72,7 @@ Every world is an [OpenUI](https://www.openui.com) Lang program written by the m
 
 <img src="docs/images/building.png" alt="Moshimo showing its plan while the world is being built" width="100%" />
 
-While the world is written, Moshimo shows what it is working out in plain sentences: the stocks it is choosing, the time scale, the feedback loops. The first readable line appears in about three seconds. The world then streams in, is run headlessly on the server, checked, repaired if needed, and handed over ready to play.
+Four steps track the build (read the question, find real numbers, write the world in OpenUI, run the engines and check), with a live count of parts placed as the OpenUI stream arrives. Moshimo also shows what it is working out in plain sentences: the stocks it is choosing, the time scale, the feedback loops. The first readable line appears in about three seconds. The world then streams in, is run headlessly on the server, checked, repaired if needed, and handed over ready to play.
 
 <br />
 
@@ -89,7 +101,8 @@ While the world is written, Moshimo shows what it is working out in plain senten
 
 | | |
 |---|---|
-| **What if** | Type "what if the rent doubled?" and the world's rules are rewritten, checked and offered as a change you can apply or undo. |
+| **What if** | Type "what if the rent doubled?" and the world's rules are rewritten, checked and offered as a change you can apply or undo. A plain list says what changed: new controls, new rules, values before and after. |
+| **See the OpenUI** | One button shows the world as the model wrote it in OpenUI Lang, with its statement, engine and control counts; lines a What-if touched are marked. |
 | **Compare** | Fork the world and run both side by side; differences are highlighted. |
 | **Branch** | Pause at a moment, change a setting, and replay the future from there. |
 | **What matters most** | Every setting is nudged ±20% and the engines rerun to rank what drives the outcome. |
@@ -98,6 +111,8 @@ While the world is written, Moshimo shows what it is working out in plain senten
 | **Become anyone** | Take a role inside the world: controls outside your role lock, the numbers you care about are outlined. |
 | **Rehearse** | An in-character interviewer or counterpart who follows up, with scores after each answer. |
 | **Share** | Save, publish, remix, embed, export PNG, GIF, CSV or Markdown. Notes pin to moments on the timeline. |
+
+<img src="docs/images/openui-inspector.png" alt="The OpenUI inspector: the projectile world as OpenUI Lang, with statement, engine and control counts" width="100%" />
 
 <br />
 
@@ -129,10 +144,25 @@ flowchart LR
 |---|---|
 | 230-question evaluation across physics, business, society, health, ecology, games, decisions, maths, engineering, open-ended and adversarial prompts | 227 / 230 built or refused correctly on the first pass; both build failures traced to the engine and validator and fixed |
 | Blind review of 124 worlds by a separate model judge | 74 useful; the 16 weakest, rebuilt after the fixes it drove: 11 useful (from 0) |
-| Unit tests (engines against closed-form physics and finance, validator, spend meter, source checks, storage) | 87 / 87 |
-| Browser suites on a production build | Features 32 / 32 · Community 19 / 19 · Security 15 / 15 · Offline 4 / 4 |
+| Unit tests (engines against closed-form physics and finance, validator, spend meter, source checks, storage, change descriptions) | 99 / 99 |
+| Browser suites on a production build | Features 33 / 33 · Community 20 / 20 · Security 15 / 15 · Offline 4 / 4 |
 | Accessibility (axe, WCAG 2.2 AA, light and dark) | 0 violations |
 | Visual sweep, 16 pages × desktop and phone × light and dark | 0 console errors |
+
+<br />
+
+## Every claim, and where it is checked
+
+| Claim | Code | Test |
+|---|---|---|
+| Numbers come from engines, never from the model's text | `src/engines/`, `src/world/runtime.ts` | `src/engines/__tests__/engines.test.ts`, `src/worlds/__tests__/numbers.test.ts` |
+| A *Sourced* label is earned, not claimed | `src/server/sources.ts` | `src/server/__tests__/sources.test.ts` |
+| Every world is run and probed before you see it | `src/world/validate.ts` | `src/world/__tests__/status.test.ts`, `orphans.test.ts`, `dedupe.test.ts` |
+| A What-if says exactly what changed | `src/world/inspect.ts` | `src/world/__tests__/inspect.test.ts` (against a real What-if) |
+| Predictions are scored by the server, not the browser | `src/server/score.ts` | `src/server/__tests__/score.test.ts` |
+| The spend cap can never be crossed | `src/server/meter.ts` | `src/server/__tests__/meter.test.ts` |
+| Fetched pages cannot reach private networks | `src/server/safe-fetch.ts` | `src/server/__tests__/safe-fetch.test.ts` |
+| Custom code is sandboxed and stopped if it runs away | `public/sandbox.html` | `qa/sandbox-hostile.mjs` |
 
 <br />
 

@@ -65,7 +65,7 @@ export function Timeline({ store, compact }: { store: WorldStore; compact?: bool
   const states = Object.values(engines);
   const settled = states.length > 0 && states.every((e) => e.status !== "running");
   if (result && result.times.length <= 1) return null;
-  if (!result && settled) return null;
+  if (!result && (settled || states.length === 0)) return null;
   const t = result ? timeAt(result, progress) : 0;
   const t1 = result ? result.times[result.times.length - 1] : 0;
   const unit = result ? unitLabel(result.timeUnit) : "";
@@ -113,8 +113,26 @@ export function Timeline({ store, compact }: { store: WorldStore; compact?: bool
           {events.map((ev, i) => (
             <span key={i} className="m-scrub-event" style={{ left: `${((ev.time - t0) / (t1 - t0 || 1)) * 100}%` }} title={`${ev.label} · ${trim(ev.time, 2)} ${unit}`} />
           ))}
-          {marks.map((m, i) => (
-            <span key={`n${i}`} className="m-scrub-note" style={{ left: `${m.progress * 100}%` }} title={m.label} />
+          {Object.values(
+            marks.reduce<Record<string, { progress: number; label: string; count: number }>>((acc, m) => {
+              const k = (Math.round(m.progress * 200) / 200).toFixed(3);
+              const cur = acc[k];
+              acc[k] = cur ? { ...cur, count: cur.count + 1 } : { progress: m.progress, label: m.label, count: 1 };
+              return acc;
+            }, {}),
+          ).map((m, i) => (
+            <button
+              type="button"
+              key={`n${i}`}
+              className="m-scrub-note"
+              style={{ left: `${m.progress * 100}%` }}
+              title={m.count > 1 ? `${m.label} (+${m.count - 1} more)` : m.label}
+              aria-label={`Jump to ${m.count > 1 ? `${m.count} notes` : "note"}: ${m.label}`}
+              onClick={() => {
+                store.getState().pause();
+                store.getState().setProgress(m.progress);
+              }}
+            />
           ))}
           {branch ? <span className="m-scrub-branch" style={{ left: `${((branch.from - t0) / (t1 - t0 || 1)) * 100}%` }} title={`Branch from ${trim(branch.from, 2)} ${unit}`} /> : null}
         </div>

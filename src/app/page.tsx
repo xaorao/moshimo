@@ -3,6 +3,7 @@ import { TopBar } from "@/components/topbar";
 import { Composer } from "@/components/home/composer";
 import { Shelf } from "@/components/home/shelf";
 import { YourWorlds } from "@/components/home/your-worlds";
+import { Reel } from "@/components/home/reel";
 import Link from "next/link";
 
 const REPO = "https://github.com/xaorao/moshimo";
@@ -13,9 +14,14 @@ export default function Home() {
       <TopBar />
       <main className="m-home">
         <section className="m-hero">
-          <p className="label"><T k="home.kicker" /></p>
-          <h1 className="display m-hero-q"><T k="home.question" /></h1>
-          <p className="m-hero-jp jp"><T k="home.echo" /></p>
+          <div className="m-hero-top">
+            <div>
+              <p className="label"><T k="home.kicker" /></p>
+              <h1 className="display m-hero-q"><T k="home.question" /></h1>
+              <p className="m-hero-jp jp"><T k="home.echo" /></p>
+            </div>
+            <Reel />
+          </div>
           <Composer />
           <p className="m-hero-note muted"><T k="home.note" /></p>
         </section>

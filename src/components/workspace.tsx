@@ -18,6 +18,8 @@ import { ContextForm, type ContextQuestion } from "./context-form";
 import { TopBar } from "./topbar";
 import { Butterfly } from "./butterfly";
 import { BuildingSketch } from "./building-sketch";
+import { BuildSteps, Inspector, Receipt } from "./inspector";
+import { changeLines, statementsOf } from "@/world/inspect";
 import { Roles } from "./roles";
 import { exportCsv, exportGif, exportMarkdown, exportPng } from "@/lib/export";
 import { Notes } from "./notes";
@@ -122,6 +124,7 @@ export function Workspace(props: WorkspaceProps) {
   const [refusal, setRefusal] = useState<{ message: string; suggestions: string[] } | null>(null);
   const [repairNote, setRepairNote] = useState<string | null>(null);
   const [thinking, setThinking] = useState("");
+  const [hasRoot, setHasRoot] = useState(!!props.program);
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState("understand");
   const [store] = useState(() => createWorldStore());
@@ -130,6 +133,8 @@ export function Workspace(props: WorkspaceProps) {
   const latest = useRef<Record<string, unknown>>(props.initialState ?? {});
   const [liveState, setLiveState] = useState<Record<string, unknown>>(props.initialState ?? {});
   const [history, setHistory] = useState<string[]>([]);
+  const [lastChange, setLastChange] = useState<{ request: string; lines: string[]; names: Set<string> } | null>(null);
+  const [sourceOpen, setSourceOpen] = useState(false);
   const [whatIf, setWhatIf] = useState("");
   const [preview, setPreview] = useState<{ request: string; text: string; final: string | null; running: boolean; note?: string; ok?: boolean } | null>(null);
   const [forks, setForks] = useState<Fork[]>([]);
@@ -177,6 +182,7 @@ export function Workspace(props: WorkspaceProps) {
     setPhase("building");
     setStreaming(true);
     setThinking("");
+    setHasRoot(false);
     let text = "";
     let thought = "";
     try {
@@ -262,6 +268,7 @@ export function Workspace(props: WorkspaceProps) {
   const onParse = useCallback((r: ParseResult | null) => {
     const root = r?.root;
     if (!root) return;
+    setHasRoot(true);
     if (typeof root.props.title === "string") setTitle(root.props.title);
     if (typeof root.props.mode === "string") setMode(root.props.mode);
   }, []);
@@ -301,15 +308,18 @@ export function Workspace(props: WorkspaceProps) {
   const acceptWhatIf = () => {
     if (!preview?.final) return;
     setHistory((h) => [...h, program]);
+    const d = programDiff(program, preview.final);
+    setLastChange({ request: preview.request, lines: changeLines(program, preview.final, 8), names: new Set([...d.changed, ...d.added]) });
     setProgram(preview.final);
     setPreview(null);
     setWhatIf("");
     store.getState().setProgress(0);
     window.setTimeout(() => store.getState().play(), 60);
-    flash("The world changed. Undo is in the toolbar.");
+    flash("The world changed.");
   };
 
   const undo = () => {
+    setLastChange(null);
     setHistory((h) => {
       if (!h.length) return h;
       setProgram(h[h.length - 1]);
@@ -504,7 +514,9 @@ export function Workspace(props: WorkspaceProps) {
   const ready = phase === "ready";
   const engineReady = Object.values(engines).some((e) => e.status === "ready" && e.result.times.length > 1);
   const branchable = engineReady && !playing && progress > 0.01 && progress < 0.99 && Object.values(engines).some((e) => e.status === "ready" && (e.result.meta.kind === "stockflow" || e.result.meta.kind === "mechanics"));
-  const preDiff = useMemo(() => (preview?.final ? programDiff(program, preview.final) : null), [preview?.final, program]);
+  const preDiff = useMemo(() => (preview?.final ? changeLines(program, preview.final, 8) : null), [preview?.final, program]);
+  const partsPlaced = useMemo(() => statementsOf(program).length, [program]);
+  const showSteps = (!program || !hasRoot || streaming) && ["understanding", "grounding", "building", "checking", "repairing"].includes(phase);
 
   return (
     <div className="m-app">
@@ -527,14 +539,16 @@ export function Workspace(props: WorkspaceProps) {
             <Link className="btn ghost" href="/">Ask something else</Link>
           </div>
         ) : null}
-        {phase !== "ready" && phase !== "asking" && phase !== "error" && phase !== "idle" && phase !== "refused" ? (
+        {showSteps ? <BuildSteps phase={phase} parts={partsPlaced} /> : null}
+        {showSteps && repairNote && phase === "repairing" ? <p className="m-small muted">{repairNote}</p> : null}
+        {!showSteps && phase !== "ready" && phase !== "asking" && phase !== "error" && phase !== "idle" && phase !== "refused" ? (
           <div className="m-progress" role="status" aria-live="polite">
             <span className="m-progress-dot" aria-hidden="true" />
             {PHASE_KEY[phase] ? t(PHASE_KEY[phase]!) : ""}
             {repairNote && phase === "repairing" ? <span className="muted"> {repairNote}</span> : null}
           </div>
         ) : null}
-        {!program && (phase === "building" || phase === "grounding") ? (
+        {(!program || !hasRoot) && (phase === "building" || phase === "grounding") ? (
           <p className="m-thinking" aria-live="polite">
             {latestThought(thinking) ? (
               <>
@@ -543,7 +557,7 @@ export function Workspace(props: WorkspaceProps) {
             ) : null}
           </p>
         ) : null}
-        {!program && (phase === "understanding" || phase === "grounding" || phase === "building") ? <BuildingSketch label={PHASE_KEY[phase] ? t(PHASE_KEY[phase]!) : ""} /> : null}
+        {(!program || !hasRoot) && (phase === "understanding" || phase === "grounding" || phase === "building") ? <BuildingSketch label={PHASE_KEY[phase] ? t(PHASE_KEY[phase]!) : ""} /> : null}
         {phase === "error" ? (
           <div className="m-error-card" role="alert">
             <p><strong>{t("err.title")}</strong> {error}</p>
@@ -572,6 +586,7 @@ export function Workspace(props: WorkspaceProps) {
                     <button className="btn small" onClick={startBranch} disabled={!branchable} title={branchable ? "Changes apply from this moment" : "Pause partway through a run to branch"}>{t("tool.branch")}</button>
                   )}
                   <button className="btn small" onClick={() => setExplainOpen((o) => !o)} aria-expanded={explainOpen}>{t("tool.why")}</button>
+                  <button className="btn small" onClick={() => setSourceOpen((o) => !o)} aria-expanded={sourceOpen} title="See the OpenUI Lang behind this world">{t("tool.source")}</button>
                   <button className="btn small" onClick={() => setRolesOpen((o) => !o)} aria-expanded={rolesOpen} disabled={!engineReady}>{t("tool.roles")}</button>
                   <button className="btn small" onClick={() => setButterflyOpen((o) => !o)} aria-expanded={butterflyOpen} disabled={!engineReady}>{t("tool.butterfly")}</button>
                   {history.length ? <button className="btn small ghost" onClick={undo}>{t("tool.undo")}</button> : null}
@@ -630,6 +645,21 @@ export function Workspace(props: WorkspaceProps) {
               </div>
             ) : null}
 
+            {lastChange && !preview ? (
+              <div className="m-change" role="status">
+                <span className="label">{t("change.title")} · {t("tool.whatif")} {lastChange.request}</span>
+                <ul className="m-change-list">
+                  {(lastChange.lines.length ? lastChange.lines : ["No change was needed."]).map((l) => <li key={l}>{l}</li>)}
+                </ul>
+                <div className="m-row">
+                  {history.length ? <button className="btn small" onClick={undo}>{t("change.undo")}</button> : null}
+                  <button className="btn small ghost" onClick={() => setLastChange(null)} aria-label="Hide what changed">×</button>
+                </div>
+              </div>
+            ) : null}
+
+            {sourceOpen ? <Inspector program={program} changed={lastChange?.names ?? new Set()} /> : null}
+
             {preview ? (
               <section className="m-preview" aria-label="Proposed change">
                 <div className="m-preview-head">
@@ -637,12 +667,11 @@ export function Workspace(props: WorkspaceProps) {
                   {preview.running ? <span className="muted m-small">Rewriting the rules…</span> : null}
                 </div>
                 {preDiff ? (
-                  <p className="m-small">
-                    {preDiff.changed.length ? <>Changes <b>{preDiff.changed.join(", ")}</b>. </> : null}
-                    {preDiff.added.length ? <>Adds <b>{preDiff.added.join(", ")}</b>. </> : null}
-                    {preDiff.removed.length ? <>Removes <b>{preDiff.removed.join(", ")}</b>.</> : null}
-                    {!preDiff.changed.length && !preDiff.added.length && !preDiff.removed.length ? "No change was needed." : null}
-                  </p>
+                  preDiff.length ? (
+                    <ul className="m-change-list">
+                      {preDiff.map((l) => <li key={l}>{l}</li>)}
+                    </ul>
+                  ) : <p className="m-small">No change was needed.</p>
                 ) : null}
                 <pre className="m-preview-code mono">{preview.text || " "}</pre>
                 {preview.note ? <p className="m-notice">{preview.note}</p> : null}
@@ -718,6 +747,7 @@ export function Workspace(props: WorkspaceProps) {
                 </div>
               ))}
             </div>
+            {ready ? <Receipt program={program} /> : null}
           </>
         ) : null}
       </main>

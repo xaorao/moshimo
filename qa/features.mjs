@@ -108,6 +108,10 @@ if (!only || only === "projectile") {
   const guessBox = page.getByLabel("Your guess");
   await guessBox.fill("200");
   await page.getByRole("button", { name: "Lock in and run" }).click();
+  await page.waitForTimeout(400);
+  const early = await page.locator(".m-challenge-result").count();
+  const midTime = await page.locator(".m-time").first().textContent();
+  record("the answer stays hidden while the run is still going", early === 0, `${early} result(s) at ${midTime}`);
   await page.locator(".m-challenge-result").waitFor({ timeout: 20000 });
   const verdict = await page.locator(".m-challenge-result").textContent();
   record("challenge reveals the engine's answer after the run", /You said 200/.test(verdict ?? ""), verdict?.slice(0, 120));

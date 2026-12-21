@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { programStats, statementsOf } from "@/world/inspect";
+import { formatValue } from "@/world/views/format";
 
 export function Receipt({ program }: { program: string }) {
   const t = useT();
@@ -60,6 +61,58 @@ export function Inspector({ program, changed }: { program: string; changed: Set<
       </ol>
     </section>
   );
+}
+
+export interface GroundReport {
+  facts: { need: string; label: string; value: number; unit?: string; source: string; runId: string; cost?: number; conversion?: string }[];
+  attempts: { need: string; outcome: string }[];
+}
+
+export function DataLookups({ ground }: { ground: GroundReport }) {
+  const t = useT();
+  const used = new Set(ground.facts.map((f) => f.need));
+  const unused = ground.attempts.filter((a) => !used.has(a.need));
+  const total = ground.facts.reduce((n, f) => n + (f.cost ?? 0), 0);
+  return (
+    <section className="m-data" aria-label={t("data.title")}>
+      <div className="m-insp-head">
+        <span className="label">{t("data.title")}</span>
+        {ground.facts.length ? <span className="mono m-small">{t("data.cost")} {usd(total)}</span> : null}
+      </div>
+      <p className="m-small muted">{t("data.note")}</p>
+      {ground.facts.length ? (
+        <ul className="m-data-list">
+          {ground.facts.map((f) => (
+            <li key={f.label}>
+              <span className="m-data-name">{f.label}</span>
+              <span className="num m-data-value">{shown(f.value, f.unit)}</span>
+              <span className="m-small muted">{f.source}{f.conversion ? ` · ${f.conversion}` : ""}</span>
+              <span className="mono m-small muted">{f.runId ? `${t("data.run")} ${f.runId}` : ""}{typeof f.cost === "number" ? ` · ${usd(f.cost)}` : ""}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {unused.length ? (
+        <details className="m-data-unused">
+          <summary className="m-small">{t("data.unused")} ({unused.length})</summary>
+          <ul>
+            {unused.map((a) => (
+              <li key={a.need} className="m-small"><b>{a.need}</b> <span className="muted">{a.outcome}</span></li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
+function shown(value: number, unit?: string): string {
+  const v = formatValue(value, { unit });
+  return v.unit ? `${v.text} ${v.unit}` : v.text;
+}
+
+function usd(v: number): string {
+  return "$" + v.toFixed(4);
 }
 
 export const BUILD_STEPS = [

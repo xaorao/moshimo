@@ -2,6 +2,7 @@ export type StreamEvent =
   | { t: "d"; v: string }
   | { t: "status"; v: string }
   | { t: "think"; v: string }
+  | { t: "ground"; facts: { need: string; label: string; value: number; unit?: string; source: string; runId: string; cost?: number; conversion?: string }[]; attempts: { need: string; outcome: string }[] }
   | { t: "repair"; round: number; issues: string }
   | { t: "p"; v: string }
   | { t: "done"; program: string; report: unknown }

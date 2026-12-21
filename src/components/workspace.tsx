@@ -18,7 +18,7 @@ import { ContextForm, type ContextQuestion } from "./context-form";
 import { TopBar } from "./topbar";
 import { Butterfly } from "./butterfly";
 import { BuildingSketch } from "./building-sketch";
-import { BuildSteps, Inspector, Receipt } from "./inspector";
+import { BuildSteps, DataLookups, Inspector, Receipt, type GroundReport } from "./inspector";
 import { changeLines, statementsOf } from "@/world/inspect";
 import { Roles } from "./roles";
 import { exportCsv, exportGif, exportMarkdown, exportPng } from "@/lib/export";
@@ -135,6 +135,7 @@ export function Workspace(props: WorkspaceProps) {
   const [history, setHistory] = useState<string[]>([]);
   const [lastChange, setLastChange] = useState<{ request: string; lines: string[]; names: Set<string> } | null>(null);
   const [sourceOpen, setSourceOpen] = useState(false);
+  const [ground, setGround] = useState<GroundReport | null>(null);
   const [whatIf, setWhatIf] = useState("");
   const [preview, setPreview] = useState<{ request: string; text: string; final: string | null; running: boolean; note?: string; ok?: boolean } | null>(null);
   const [forks, setForks] = useState<Fork[]>([]);
@@ -191,6 +192,7 @@ export function Workspace(props: WorkspaceProps) {
         { prompt: props.prompt, answers, attachments: props.attachments ?? [] },
         (e) => {
           if (e.t === "status") setPhase(e.v === "grounding" ? "grounding" : e.v === "checking" ? "checking" : "building");
+          else if (e.t === "ground") setGround({ facts: e.facts, attempts: e.attempts });
           else if (e.t === "think") {
             thought += e.v;
             setThinking(thought);
@@ -540,6 +542,7 @@ export function Workspace(props: WorkspaceProps) {
           </div>
         ) : null}
         {showSteps ? <BuildSteps phase={phase} parts={partsPlaced} /> : null}
+        {showSteps && ground ? <DataLookups ground={ground} /> : null}
         {showSteps && repairNote && phase === "repairing" ? <p className="m-small muted">{repairNote}</p> : null}
         {!showSteps && phase !== "ready" && phase !== "asking" && phase !== "error" && phase !== "idle" && phase !== "refused" ? (
           <div className="m-progress" role="status" aria-live="polite">
@@ -747,6 +750,7 @@ export function Workspace(props: WorkspaceProps) {
                 </div>
               ))}
             </div>
+            {ready && ground ? <DataLookups ground={ground} /> : null}
             {ready ? <Receipt program={program} /> : null}
           </>
         ) : null}

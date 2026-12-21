@@ -160,7 +160,7 @@ export async function verifySources(program: string, ctx: SourceContext): Promis
   const checks: SourceCheck[] = await Promise.all(
     list.slice(0, 24).map(async (c): Promise<SourceCheck> => {
       const base = { statementId: c.statementId, name: c.name, value: c.value, label: c.label, url: c.url };
-      if (ctx.facts.some((f) => f.factor === 1 && close(c.value, f.value))) return { ...base, verdict: "fetched-data" };
+      if (ctx.facts.some((f) => f.factor === 1 && !f.offset && close(c.value, f.value))) return { ...base, verdict: "fetched-data" };
       if (/\b(your|the user'?s?) (question|answer|input)\b/i.test(c.label) && mentions(questionNumbers, c.value)) return { ...base, verdict: "question" };
       const file = (ctx.files ?? []).find((f) => f.name && c.label.toLowerCase().includes(f.name.toLowerCase()));
       if (file && mentions(numbersIn(file.text), c.value)) return { ...base, verdict: "question" };

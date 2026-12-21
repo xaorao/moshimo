@@ -1917,3 +1917,59 @@
     content: none;
   }
 }
+
+.m-data {
+  border: 1px solid var(--sumi);
+  border-left: 4px solid var(--matcha-ink);
+  background: var(--porcelain);
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.m-data > p {
+  margin: 0;
+}
+
+.m-data-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.m-data-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--sand);
+}
+
+.m-data-name {
+  font-weight: 500;
+}
+
+.m-data-value {
+  text-align: right;
+  font-size: 17px;
+}
+
+.m-data-list li > :nth-child(4) {
+  text-align: right;
+}
+
+.m-data-unused ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+@media (max-width: 640px) {
+  .m-data-list li {
+    grid-template-columns: 1fr;
+  }
+  .m-data-value,
+  .m-data-list li > :nth-child(4) {
+    text-align: left;
+  }
+}

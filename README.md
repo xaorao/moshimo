@@ -85,6 +85,8 @@ Four steps track the build (read the question, find real numbers, write the worl
 
 **Every number comes from an engine.** The model designs the world; deterministic engines compute it in your browser. Text never carries a computed result.
 
+**Real numbers, fetched live.** For questions about real places and prices, Moshimo looks up live data through [Monid](https://monid.ai): weather, air quality, exchange rates, travel times, places nearby. Each value is kept only if it appears in the data that came back, enters the model as a *Sourced* input with its provider and Monid run id, and is listed with its cost; anything Monid could not find stays an *Estimated* input with the reason.
+
 **Every input says where it came from.** *Sourced* is earned: Moshimo opens the cited page and keeps the label only if the number is printed there next to what it measures, or if you gave the number yourself. Everything else is shown as *Estimated* with the reason, or *Derived* with its formula.
 
 **Every world shows its model.** Equations, assumptions, limits and sources sit beside the stage, with live values.
@@ -144,7 +146,7 @@ flowchart LR
 |---|---|
 | 230-question evaluation across physics, business, society, health, ecology, games, decisions, maths, engineering, open-ended and adversarial prompts | 227 / 230 built or refused correctly on the first pass; both build failures traced to the engine and validator and fixed |
 | Blind review of 124 worlds by a separate model judge | 74 useful; the 16 weakest, rebuilt after the fixes it drove: 11 useful (from 0) |
-| Unit tests (engines against closed-form physics and finance, validator, spend meter, source checks, storage, change descriptions) | 99 / 99 |
+| Unit tests (engines against closed-form physics and finance, validator, spend meter, source checks, storage, change descriptions, Monid lookups) | 112 / 112 |
 | Browser suites on a production build | Features 33 / 33 · Community 20 / 20 · Security 15 / 15 · Offline 4 / 4 |
 | Accessibility (axe, WCAG 2.2 AA, light and dark) | 0 violations |
 | Visual sweep, 16 pages × desktop and phone × light and dark | 0 console errors |
@@ -156,6 +158,7 @@ flowchart LR
 | Claim | Code | Test |
 |---|---|---|
 | Numbers come from engines, never from the model's text | `src/engines/`, `src/world/runtime.ts` | `src/engines/__tests__/engines.test.ts`, `src/worlds/__tests__/numbers.test.ts` |
+| Fetched data is used only if the number is in the response, and each run is charged once | `src/server/ground.ts` | `src/server/__tests__/ground.test.ts` |
 | A *Sourced* label is earned, not claimed | `src/server/sources.ts` | `src/server/__tests__/sources.test.ts` |
 | Every world is run and probed before you see it | `src/world/validate.ts` | `src/world/__tests__/status.test.ts`, `orphans.test.ts`, `dedupe.test.ts` |
 | A What-if says exactly what changed | `src/world/inspect.ts` | `src/world/__tests__/inspect.test.ts` (against a real What-if) |

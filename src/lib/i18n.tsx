@@ -8,6 +8,11 @@ export type Locale = "en" | "ja" | "hi";
 
 const DICT = {
   en: {
+    "data.title": "Real data fetched for this world",
+    "data.note": "Looked up live through Monid. A number is used only if it appears in the data that came back.",
+    "data.run": "run",
+    "data.cost": "cost",
+    "data.unused": "Looked for, not used",
     "change.undo": "Undo this change",
     "pstep.guess": "Guess",
     "pstep.watch": "Watch",
@@ -125,6 +130,11 @@ const DICT = {
     "mode.rehearse": "Rehearse",
   },
   ja: {
+    "data.title": "この世界のために取得した実データ",
+    "data.note": "Monid を通してその場で取得。返ってきたデータに実際にある数字だけを使います。",
+    "data.run": "実行",
+    "data.cost": "費用",
+    "data.unused": "探したが使わなかったもの",
     "change.undo": "この変更をもどす",
     "pstep.guess": "予想",
     "pstep.watch": "観察",
@@ -242,6 +252,11 @@ const DICT = {
     "mode.rehearse": "予行演習",
   },
   hi: {
+    "data.title": "इस दुनिया के लिए लाया गया असली डेटा",
+    "data.note": "Monid से सीधे लिया गया। वही संख्या इस्तेमाल होती है जो लौटे डेटा में मौजूद हो।",
+    "data.run": "रन",
+    "data.cost": "लागत",
+    "data.unused": "ढूँढा, पर इस्तेमाल नहीं किया",
     "change.undo": "यह बदलाव वापस लें",
     "pstep.guess": "अनुमान",
     "pstep.watch": "देखें",

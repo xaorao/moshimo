@@ -77,8 +77,11 @@ async function handle(req: Request) {
     if (images.length) parts.push(`They attached ${images.length} image${images.length > 1 ? "s" : ""}: ${images.map((i) => i.name).join(", ")}. Use what they show.`);
     send({ t: "status", v: "grounding" });
     const grounding = await groundingFor(prompt, body.answers ?? [], signal).catch(() => null);
+    if (grounding && (grounding.facts.length || grounding.attempts.length)) {
+      send({ t: "ground", facts: grounding.facts.map((x) => ({ need: x.need, label: x.label, value: x.value, unit: x.unit, source: x.source, runId: x.runId, cost: x.cost, conversion: x.conversion })), attempts: grounding.attempts });
+    }
     if (grounding?.facts.length) {
-      parts.push(`Real data fetched for this world. Use a direct value with Sourced(label, url, fetched) exactly as given. A converted value must use Derived(formula) showing the raw number, the conversion and the source:\n${grounding.facts.map((f) => f.conversion ? `- ${f.label}: ${f.value}${f.unit ? " " + f.unit : ""} = ${f.raw} from ${f.source} × ${f.factor} (${f.conversion}), fetched: ${f.fetched}` : `- ${f.label}: ${f.value}${f.unit ? " " + f.unit : ""} — source: ${f.source}${f.url ? " (" + f.url + ")" : ""}, fetched: ${f.fetched}`).join("\n")}`);
+      parts.push(`Real data fetched for this world. Every value below must drive the model: make it the starting value of a control or the value of a Variable or Stock, never only a sentence in an assumption. Give a direct value Sourced(label, url, fetched) exactly as given; give a converted value Derived(formula) showing the raw number, the conversion and the source. Use the source names exactly as written here:\n${grounding.facts.map((f) => f.conversion ? `- ${f.label}: ${f.value}${f.unit ? " " + f.unit : ""} = ${f.raw} from ${f.source} × ${f.factor}${f.offset ? ` + ${f.offset}` : ""} (${f.conversion}), fetched: ${f.fetched}` : `- ${f.label}: ${f.value}${f.unit ? " " + f.unit : ""} — source: ${f.source}${f.url ? " (" + f.url + ")" : ""}, fetched: ${f.fetched}`).join("\n")}`);
     }
     send({ t: "status", v: "building" });
     const userRequest = parts.join("\n\n");

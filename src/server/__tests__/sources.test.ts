@@ -57,9 +57,10 @@ v = Variable("Eff", 0.5, "", Estimated("x"))
 w = Variable("Rent", 83000, "₹", Sourced("Monid"))
 q = Variable("Q", 1, "", Estimated("x"))
 r = Variable("R", 1, "", Estimated("x"))`);
-    const fact = { label: "Rent", value: 83000, raw: 1000, factor: 83, conversion: "USD to INR", source: "x", fetched: "run", runId: "run" };
+    const fact = { need: "Rent", label: "Rent", value: 83000, raw: 1000, factor: 83, offset: 0, conversion: "USD to INR", source: "x", fetched: "run", runId: "run" };
     expect((await verifySources(program, { question: "", facts: [fact], pageText })).checks[0].verdict).toBe("downgraded");
     expect((await verifySources(program, { question: "", facts: [{ ...fact, factor: 1 }], pageText })).checks[0].verdict).toBe("fetched-data");
+    expect((await verifySources(program, { question: "", facts: [{ ...fact, factor: 1, offset: -32 }], pageText })).checks[0].verdict).toBe("downgraded");
   });
 
   it("only rechecks statements that changed", async () => {
